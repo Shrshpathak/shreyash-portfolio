@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shreyash | Owner Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0b1120;
+      color: #e2e8f0;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+
+    h1, h2 { color: #2dd4bf; }
+
+    input, textarea {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0 16px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #172338;
+      color: white;
+    }
+
+    textarea { min-height: 180px; }
+
+    button {
+      padding: 11px 18px;
+      margin: 5px 5px 5px 0;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #2dd4bf;
+      color: #0b1120;
+      font-weight: bold;
+    }
+
+    .panel {
+      background: #111c2e;
+      border: 1px solid #263750;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+
+    #status { white-space: pre-wrap; }
+
+    label { display: block; margin: 10px 0; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+
+<body>
+  <h1>Shreyash AI — Owner Dashboard</h1>
+
+  <div class="panel" id="loginPanel">
+    <h2>Owner Login</h2>
+
+    <input
+      id="password"
+      type="password"
+      placeholder="Owner password"
+      autocomplete="current-password"
+    >
+
+    <button id="loginButton">Login</button>
+  </div>
+
+  <div class="panel hidden" id="dashboard">
+    <h2>Generate HR Application Email</h2>
+
+    <input id="recipient" type="email" placeholder="HR email address">
+    <input id="company" placeholder="Company name">
+    <input id="role" placeholder="Job / internship role">
+
+    <textarea
+      id="details"
+      placeholder="Extra instructions (optional)"
+    ></textarea>
+
+    <button id="draftButton">Generate Draft</button>
+
+    <div id="draftArea" class="hidden">
+      <h2>Review Email</h2>
+
+      <input id="subject" placeholder="Email subject">
+
+      <textarea id="body" placeholder="Email body"></textarea>
+
+      <p>Attachment: Shreyash_Pathak_Resume.pdf</p>
+
+      <label>
+        <input type="checkbox" id="confirmSend" style="width:auto">
+        I have reviewed this email and confirm that it should be sent.
+      </label>
+
+      <button id="sendButton">Send Email</button>
+      <button id="logoutButton">Logout</button>
+    </div>
+  </div>
+
+  <p id="status"></p>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:5000";
+
+    let ownerToken = null;
+
+    const statusBox = document.getElementById("status");
+
+    function showStatus(message) {
+      statusBox.textContent = message;
+    }
+
+    async function apiRequest(path, data, authenticated = false) {
+      const headers = {
+        "Content-Type": "application/json"
+      };
+
+      if (authenticated) {
+        headers.Authorization = `Bearer ${ownerToken}`;
+      }
+
+      const response = await fetch(`${API_BASE}${path}`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(data)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Request failed.");
+      }
+
+      return result;
+    }
+
+    document.getElementById("loginButton").onclick = async () => {
+      try {
+        const result = await apiRequest(
+          "/api/owner/login",
+          {
+            password: document.getElementById("password").value
+          }
+        );
+
+        ownerToken = result.token;
+
+        document.getElementById("loginPanel").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+
+        showStatus("Owner login successful.");
+
+      } catch (error) {
+        showStatus(error.message);
+      }
+    };
+
+    document.getElementById("draftButton").onclick = async () => {
+      try {
+        const result = await apiRequest(
+          "/api/owner/email/draft",
+          {
+            recipient: document.getElementById("recipient").value,
+            company: document.getElementById("company").value,
+            role: document.getElementById("role").value,
+            extra_details: document.getElementById("details").value
+          },
+          true
+        );
+
+        document.getElementById("subject").value = result.subject;
+        document.getElementById("body").value = result.body;
+
+        document.getElementById("draftArea").classList.remove("hidden");
+
+        showStatus("Draft generated. Review it before sending.");
+
+      } catch (error) {
+        showStatus(error.message);
+      }
+    };
+
+    document.getElementById("sendButton").onclick = async () => {
+      if (!document.getElementById("confirmSend").checked) {
+        showStatus("Please confirm the email before sending.");
+        return;
+      }
+
+      const button = document.getElementById("sendButton");
+      button.disabled = true;
+
+      try {
+        const result = await apiRequest(
+          "/api/owner/email/send",
+          {
+            recipient: document.getElementById("recipient").value,
+            subject: document.getElementById("subject").value,
+            body: document.getElementById("body").value,
+            confirm: true
+          },
+          true
+        );
+
+        showStatus(result.message);
+
+        document.getElementById("confirmSend").checked = false;
+
+      } catch (error) {
+        showStatus(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    };
+
+    document.getElementById("logoutButton").onclick = () => {
+      ownerToken = null;
+
+      document.getElementById("dashboard").classList.add("hidden");
+      document.getElementById("loginPanel").classList.remove("hidden");
+      document.getElementById("draftArea").classList.add("hidden");
+
+      document.getElementById("password").value = "";
+
+      showStatus("Logged out.");
+    };
+  </script>
+</body>
+</html>

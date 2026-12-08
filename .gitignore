@@ -1,0 +1,11 @@
+﻿backend/.env
+backend/credentials.json
+backend/token.json
+backend/.venv/
+backend/venv/
+backend/__pycache__/
+backend/*.pyc
+backend/chroma_db/
+mousepointer/.idea/
+backend/data/vectorstore/
+backend/data/vectorstore/

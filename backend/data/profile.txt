@@ -1,0 +1,112 @@
+SHREYASH PATHAK — PORTFOLIO KNOWLEDGE BASE
+===========================================
+
+ABOUT
+-----
+Name: Shreyash Pathak
+Degree: B.Tech in Computer Science and Engineering (Artificial Intelligence & Machine Learning)
+College: ABES Engineering College, Ghaziabad
+Batch: 2023–2027
+CGPA: 8.006
+
+This file supplements the resume with additional academic details, projects, responsibilities, and repository links. Use it as a source of truth when answering questions about Shreyash. Do not invent achievements, technologies, metrics, or responsibilities that are not stated here or in the resume.
+
+EDUCATION
+---------
+B.Tech CSE (AI & ML)
+ABES Engineering College, Ghaziabad
+2023–2027 | CGPA: 8.006
+
+Class 12: CBSE, PCMB (Physics, Chemistry, Mathematics, Biology) — 89%
+School: The Cambrian School,Ayodhya
+
+Class 10: 93%
+School: The Cambrian School,Ayodhya
+
+PROJECTS
+--------
+
+1. SMART SAFAR — AI-POWERED TRAVEL PLANNING WEB APPLICATION
+-----------------------------------------------------------
+GitHub: https://github.com/Shrshpathak/SmartSafar
+Live Demo: https://smartsafar-1.onrender.com/
+
+Overview:
+Smart Safar is an AI-enabled travel-planning web application designed to help users make informed travel decisions. It combines travel information and external data sources to provide useful recommendations.
+
+Key features:
+- Weather and air-quality information for travel destinations.
+- Crowd-timing insights to help users choose suitable visiting times.
+- Hotel and parking recommendations.
+- Packing guidance based on destination and weather.
+- Route suggestions considering travel cost, time, and environmental impact.
+
+Technology:
+Python, Flask, JavaScript, HTML, CSS, OpenWeather API, AQI API, and PyTrends.
+
+My role:
+I led the project development and contributed to the complete application. The project was developed for a hackathon/buildathon journey and qualified for the offline round at AKTU, Lucknow. Do not describe the team as a winner or claim a prize.
+
+2. CROP DISEASE DETECTION AND RECOMMENDATION SYSTEM — LEAF SCAN
+--------------------------------------------------------------
+GitHub: https://github.com/Shrshpathak/Leaf-Scan
+
+Overview:
+A machine-learning application that identifies plant leaf diseases from images and provides agriculture-related recommendations.
+
+Key features:
+- Classifies plant leaf diseases using an image-based deep-learning model.
+- Uses soil parameters such as nitrogen (N), phosphorus (P), potassium (K), and pH, along with environmental information, to support crop and fertilizer recommendations.
+- Built using the PlantVillage dataset.
+- Reported model accuracy: 92.07%.
+
+Technology:
+Python, TensorFlow, Keras, NumPy, Pandas, Scikit-learn, and Streamlit.
+
+3. MAITRI — AI ASSISTANT FOR ASTRONAUTS' PSYCHOLOGICAL AND PHYSICAL WELL-BEING
+----------------------------------------------------------------------------
+Team: NeuroNauts
+GitHub: https://github.com/Shrshpathak/Neuronauts
+
+Overview:
+MAITRI is an AI-based assistant concept focused on supporting astronauts' psychological and physical well-being. The problem statement was developed in the context of space missions, where continuous well-being monitoring and offline operation are important.
+
+Key focus areas:
+- Audio- and video-based monitoring of astronaut well-being.
+- Analysis of emotional and behavioural cues.
+- Combining information from multiple modalities (audio and video).
+- Offline-first operation suitable for a space-station environment.
+- Concept of alerts to a ground station when attention may be required.
+
+My role:
+I was the team leader of Team NeuroNauts. I coordinated the team, helped divide work, and contributed to project research and technical development. The team was selected among the Top 50 teams from 300+ teams in the ABES internal SIH 2025 selection process. This was an internal selection achievement; do not claim that the team won the national Smart India Hackathon.
+
+Technology mentioned:
+Python, OpenCV, CNN/deep-learning approaches, and multimodal audio-video processing. Do not claim use of a specific model or tool unless confirmed by the repository or resume.
+
+4. AGRAYA — ENTERPRISE RAG VIRTUAL ASSISTANT
+--------------------------------------------
+GitHub: https://github.com/Shrshpathak/agraya-virtual-assistant
+Live Demo: https://agraya.streamlit.app/
+
+Overview:
+Agraya is a document-based enterprise question-answering assistant. It uses Retrieval-Augmented Generation (RAG) to retrieve relevant information from provided policy documents and generate responses grounded in those documents.
+
+Key features:
+- Users can ask questions about enterprise/company policy documents.
+- Retrieves relevant document sections before generating an answer.
+- Designed to make policy and onboarding information easier to access.
+
+Technology:
+Python, Streamlit, LangChain, Hugging Face embeddings, ChromaDB, and Groq.
+Public Contact Email: shrshpathak@gmail.com
+CHATBOT RESPONSE GUIDELINES
+---------------------------
+1. Answer questions about Shreyash using this file and the resume as the primary sources.
+2. When asked about a project, explain its purpose, features, role, and technology only to the extent stated in the sources.
+3. When asked for source code or implementation details, share the relevant GitHub repository URL listed above. Do not claim to have inspected repository files unless they have actually been retrieved.
+4. If asked for a live demo, share the demo URL only where one is listed.
+5. Clearly distinguish Shreyash's individual role from team achievements.
+6. For MAITRI, always mention that Shreyash was the team leader of Team NeuroNauts when relevant. State the Top 50 / 300+ result as an ABES internal SIH 2025 selection, not a national SIH win.
+7. For Smart Safar, mention qualification for the AKTU Lucknow offline round; do not claim a win.
+8. If information is missing, say that it is not available in the current profile rather than guessing.

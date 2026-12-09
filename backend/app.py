@@ -1,9 +1,17 @@
+
 import os
 import re
+import gc
 import hashlib
 import logging
 from pathlib import Path
 from functools import wraps
+
+# Memory and CPU optimization for Render Free
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
@@ -160,6 +168,9 @@ def create_assistant():
         ),
         model_kwargs={
             "device": os.getenv("EMBEDDING_DEVICE", "cpu")
+        },
+        encode_kwargs={
+            "batch_size": 1
         }
     )
 
@@ -173,6 +184,15 @@ def create_assistant():
 
     if vector_store._collection.count() == 0:
         vector_store.add_documents(chunks)
+
+    # Release temporary document-processing objects
+    del resume_docs
+    del profile_docs
+    del documents
+    del splitter
+    del chunks
+
+    gc.collect()
 
     api_key = os.getenv("GROQ_API_KEY")
 
@@ -198,6 +218,7 @@ def create_assistant():
 
 assistant = create_assistant()
 
+
 @app.get("/")
 def home():
     return jsonify({
@@ -205,6 +226,8 @@ def home():
         "message": "Shreyash Portfolio API is running.",
         "health": "/api/health"
     })
+
+
 # --------------------------------------------------
 # HEALTH CHECK
 # --------------------------------------------------

@@ -198,7 +198,13 @@ def create_assistant():
 
 assistant = create_assistant()
 
-
+@app.get("/")
+def home():
+    return jsonify({
+        "status": "ok",
+        "message": "Shreyash Portfolio API is running.",
+        "health": "/api/health"
+    })
 # --------------------------------------------------
 # HEALTH CHECK
 # --------------------------------------------------

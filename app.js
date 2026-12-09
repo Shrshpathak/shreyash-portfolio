@@ -1,9 +1,9 @@
 
 (() => {
 
-  // IMPORTANT:
-  // Replace this URL with your actual deployed Render backend URL.
-  const API_BASE = "https://YOUR-FLASK-BACKEND.onrender.com";
+  
+  
+const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let networkColor = getComputedStyle(document.documentElement).getPropertyValue("--teal").trim();
 

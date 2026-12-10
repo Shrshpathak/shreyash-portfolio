@@ -307,6 +307,11 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
 
     const pending = addMessage("Thinking...", "bot");
 
+    // Avoid leaving the visitor on "Thinking..." forever if the free
+    // backend is waking up or a request stalls.
+    const controller = new AbortController();
+    const requestTimeout = setTimeout(() => controller.abort(), 330000);
+
     try {
 
       const response = await fetch(`${API_BASE}/api/chat`, {
@@ -319,8 +324,9 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
 
         body: JSON.stringify({
           message: question,
-          history: history.slice(-8)
-        })
+          history: history.slice(-6)
+        }),
+        signal: controller.signal
 
       });
 
@@ -341,13 +347,16 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
 
     } catch (error) {
 
-      pending.textContent =
-        "The assistant is not connected yet. Please try again later or contact Shreyash at shrshpathak@gmail.com.";
+      pending.textContent = error.name === "AbortError"
+        ? "The assistant is taking longer than expected. Please try again in a moment or contact Shreyash at shrshpathak@gmail.com."
+        : "The assistant is temporarily unavailable. Please try again later or contact Shreyash at shrshpathak@gmail.com.";
 
       pending.classList.add("error");
 
       console.error("Portfolio assistant:", error);
 
+    } finally {
+      clearTimeout(requestTimeout);
     }
 
     messages.scrollTop = messages.scrollHeight;

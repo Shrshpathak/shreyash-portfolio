@@ -411,6 +411,7 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
 
     fields.forEach(field => {
       const inputField = document.createElement("input");
+      inputField.className = "chat-contact-input";
       inputField.name = field.name;
       inputField.type = field.type;
       inputField.placeholder = field.placeholder;
@@ -420,6 +421,7 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
     });
 
     const messageField = document.createElement("textarea");
+    messageField.className = "chat-contact-input chat-contact-textarea";
     messageField.name = "message";
     messageField.placeholder = "Your message";
     messageField.required = true;

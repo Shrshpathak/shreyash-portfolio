@@ -1,5 +1,48 @@
+import numpy as np
+
+from langchain_core.embeddings import Embeddings
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.messages import HumanMessage, AIMessage
+
+
+class LightEmbeddings(Embeddings):
+    """
+    Low-memory replacement for HuggingFaceEmbeddings.
+
+    It uses the same all-MiniLM-L6-v2 model, but runs it with ONNX Runtime
+    (via the `fastembed` library) instead of PyTorch, which needs far less RAM.
+    Vectors are normalised, exactly like the old normalize_embeddings=True.
+    """
+
+    def __init__(self, model_name, cache_dir=None, threads=1, batch_size=8):
+        from fastembed import TextEmbedding
+
+        self._model = TextEmbedding(
+            model_name=model_name,
+            cache_dir=cache_dir,
+            threads=threads
+        )
+        self._batch_size = batch_size
+
+    def _encode(self, texts):
+        vectors = []
+
+        for vector in self._model.embed(texts, batch_size=self._batch_size):
+            vector = np.asarray(vector, dtype=np.float32)
+            norm = np.linalg.norm(vector)
+
+            if norm > 0:
+                vector = vector / norm
+
+            vectors.append(vector.tolist())
+
+        return vectors
+
+    def embed_documents(self, texts):
+        return self._encode(list(texts))
+
+    def embed_query(self, text):
+        return self._encode([text])[0]
 
 
 class PortfolioAssistant:

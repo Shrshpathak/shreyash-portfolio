@@ -7,7 +7,7 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let networkColor = getComputedStyle(document.documentElement).getPropertyValue("--teal").trim();
 
-  // HERO TYPEWRITER
+  
   const roles = [
     "AI & Software",
     "Machine Learning",
@@ -47,7 +47,7 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
     }
   }
 
-  // CUSTOM CURSOR
+  // cursor
   const cursorDot = document.getElementById("cursorDot");
   const cursorRing = document.getElementById("cursorRing");
 
@@ -80,7 +80,7 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
     window.addEventListener("blur", hideCursor);
   }
 
-  // AMBIENT PARTICLE NETWORK
+  // AMBIENT PARTICLE NETWOR
   const networkCanvas = document.getElementById("ambientNetwork");
   const networkContext = networkCanvas?.getContext("2d");
 
@@ -280,8 +280,8 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
   });
 
 
-  // SAFE MARKDOWN RENDERING FOR BOT REPLIES
-  // Builds elements with textContent/text nodes; it never injects raw HTML.
+  
+  
   function appendInlineMarkdown(parent, text) {
     const tokenPattern = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
     let lastIndex = 0;
@@ -587,6 +587,112 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
       ask(event.target.textContent);
     }
 
+  });
+
+
+  // OWNER MODE: open the password prompt in a modal from the brand name.
+  const ownerModal = document.getElementById("ownerModal");
+  const ownerTrigger = document.getElementById("ownerModeTrigger");
+  const ownerStatus = document.getElementById("ownerStatus");
+  let ownerToken = null;
+
+  function setOwnerStatus(message, isError = false) {
+    ownerStatus.textContent = message;
+    ownerStatus.classList.toggle("is-error", isError);
+  }
+  function openOwnerModal() {
+    ownerModal.classList.add("open");
+    ownerModal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("owner-modal-open");
+    document.getElementById("ownerPassword").focus();
+  }
+  function closeOwnerModal() {
+    ownerModal.classList.remove("open");
+    ownerModal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("owner-modal-open");
+  }
+  async function ownerApiRequest(path, data, authenticated = false) {
+    const headers = { "Content-Type": "application/json" };
+    if (authenticated) headers.Authorization = `Bearer ${ownerToken}`;
+    const response = await fetch(`${API_BASE}${path}`, {
+      method: "POST", headers, body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Request failed.");
+    return result;
+  }
+
+  ownerTrigger?.addEventListener("click", openOwnerModal);
+  document.getElementById("ownerModalClose")?.addEventListener("click", closeOwnerModal);
+  ownerModal?.querySelector("[data-owner-close]")?.addEventListener("click", closeOwnerModal);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && ownerModal?.classList.contains("open")) closeOwnerModal();
+  });
+
+  document.getElementById("ownerLoginButton")?.addEventListener("click", async () => {
+    const button = document.getElementById("ownerLoginButton");
+    button.disabled = true;
+    setOwnerStatus("Checking password...");
+    try {
+      const result = await ownerApiRequest("/api/owner/login", {
+        password: document.getElementById("ownerPassword").value
+      });
+      ownerToken = result.token;
+      document.getElementById("ownerLoginPanel").hidden = true;
+      document.getElementById("ownerDashboard").hidden = false;
+      setOwnerStatus("Owner login successful.");
+    } catch (error) {
+      setOwnerStatus(error.message, true);
+    } finally { button.disabled = false; }
+  });
+
+  document.getElementById("ownerDraftButton")?.addEventListener("click", async () => {
+    const button = document.getElementById("ownerDraftButton");
+    button.disabled = true;
+    setOwnerStatus("Generating your email draft...");
+    try {
+      const result = await ownerApiRequest("/api/owner/email/draft", {
+        recipient: document.getElementById("ownerRecipient").value,
+        company: document.getElementById("ownerCompany").value,
+        role: document.getElementById("ownerRole").value,
+        extra_details: document.getElementById("ownerDetails").value
+      }, true);
+      document.getElementById("ownerSubject").value = result.subject || "";
+      document.getElementById("ownerBody").value = result.body || "";
+      document.getElementById("ownerDraftArea").hidden = false;
+      setOwnerStatus("Draft generated. Review and edit it before sending.");
+    } catch (error) { setOwnerStatus(error.message, true); }
+    finally { button.disabled = false; }
+  });
+
+  document.getElementById("ownerSendButton")?.addEventListener("click", async () => {
+    if (!document.getElementById("ownerConfirmSend").checked) {
+      setOwnerStatus("Please confirm the email after reviewing it.", true);
+      return;
+    }
+    const button = document.getElementById("ownerSendButton");
+    button.disabled = true;
+    try {
+      const result = await ownerApiRequest("/api/owner/email/send", {
+        recipient: document.getElementById("ownerRecipient").value,
+        subject: document.getElementById("ownerSubject").value,
+        body: document.getElementById("ownerBody").value,
+        confirm: true
+      }, true);
+      setOwnerStatus(result.message || "Email sent successfully.");
+      document.getElementById("ownerConfirmSend").checked = false;
+    } catch (error) { setOwnerStatus(error.message, true); }
+    finally { button.disabled = false; }
+  });
+
+  document.getElementById("ownerLogoutButton")?.addEventListener("click", () => {
+    ownerToken = null;
+    document.getElementById("ownerDashboard").hidden = true;
+    document.getElementById("ownerLoginPanel").hidden = false;
+    document.getElementById("ownerDraftArea").hidden = true;
+    document.getElementById("ownerPassword").value = "";
+    document.getElementById("ownerConfirmSend").checked = false;
+    setOwnerStatus("You have been logged out.");
   });
 
 })();

@@ -21,7 +21,7 @@
     <a class="brand-lockup" href="#home" aria-label="Shreyash Pathak, home">
       <span class="brand-mark">SP</span>
       <span class="brand-copy">
-        <strong>Shreyash Pathak</strong>
+        <strong><button class="owner-mode-trigger" id="ownerModeTrigger" type="button" aria-label="Open owner mode login">Shreyash Pathak</button></strong>
         <small>AI &amp; SOFTWARE · ABES</small>
       </span>
     </a>
@@ -505,6 +505,47 @@
   </div>
 
 </section>
+
+
+
+<div class="owner-modal" id="ownerModal" aria-hidden="true">
+  <div class="owner-modal-backdrop" data-owner-close></div>
+  <section class="owner-modal-panel" role="dialog" aria-modal="true" aria-labelledby="ownerModalTitle">
+    <button class="owner-modal-close" id="ownerModalClose" type="button" aria-label="Close owner mode">×</button>
+    <p class="owner-modal-eyebrow">PRIVATE ACCESS</p>
+    <h2 id="ownerModalTitle">Owner Mode</h2>
+    <p class="owner-modal-intro">Sign in to prepare and send personalised emails to HR.</p>
+    <div id="ownerLoginPanel">
+      <label for="ownerPassword">Owner password</label>
+      <input id="ownerPassword" type="password" placeholder="Enter owner password" autocomplete="current-password">
+      <button class="owner-action-button" id="ownerLoginButton" type="button">Unlock Owner Mode</button>
+    </div>
+    <div id="ownerDashboard" hidden>
+      <h3>Generate HR application email</h3>
+      <label for="ownerRecipient">HR email address</label>
+      <input id="ownerRecipient" type="email" placeholder="hr@company.com">
+      <label for="ownerCompany">Company name</label>
+      <input id="ownerCompany" type="text" placeholder="Company name">
+      <label for="ownerRole">Job / internship role</label>
+      <input id="ownerRole" type="text" placeholder="Role you're applying for">
+      <label for="ownerDetails">Extra instructions (optional)</label>
+      <textarea id="ownerDetails" rows="3" placeholder="Any additional details"></textarea>
+      <button class="owner-action-button" id="ownerDraftButton" type="button">Generate Email Draft</button>
+      <div id="ownerDraftArea" hidden>
+        <h3>Review email</h3>
+        <label for="ownerSubject">Subject</label>
+        <input id="ownerSubject" type="text">
+        <label for="ownerBody">Email body</label>
+        <textarea id="ownerBody" rows="8"></textarea>
+        <p class="owner-attachment-note">Attachment: Shreyash_Pathak_Resume.pdf</p>
+        <label class="owner-confirm-label"><input type="checkbox" id="ownerConfirmSend"> I have reviewed this email and confirm it should be sent.</label>
+        <button class="owner-action-button" id="ownerSendButton" type="button">Send Email to HR</button>
+      </div>
+      <button class="owner-logout-button" id="ownerLogoutButton" type="button">Logout</button>
+    </div>
+    <p class="owner-modal-status" id="ownerStatus" role="status" aria-live="polite"></p>
+  </section>
+</div>
 
 <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
 <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>

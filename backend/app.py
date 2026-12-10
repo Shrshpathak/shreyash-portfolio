@@ -4,6 +4,8 @@ import re
 import gc
 import hashlib
 import logging
+import threading
+import time
 from pathlib import Path
 from functools import wraps
 
@@ -12,6 +14,9 @@ os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
+os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+os.environ["LANGCHAIN_TRACING_V2"] = "false"
+os.environ["LANGSMITH_TRACING"] = "false"
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
@@ -170,7 +175,8 @@ def create_assistant():
             "device": os.getenv("EMBEDDING_DEVICE", "cpu")
         },
         encode_kwargs={
-            "batch_size": 1
+            "batch_size": 1,
+            "normalize_embeddings": True
         }
     )
 
@@ -216,7 +222,30 @@ def create_assistant():
     )
 
 
-assistant = create_assistant()
+# Load the RAG pipeline only when it is first needed. This keeps Render's
+# health checks and Gunicorn startup from waiting for PyTorch/model loading.
+_assistant_instance = None
+_assistant_lock = threading.Lock()
+
+
+def get_assistant():
+    global _assistant_instance
+
+    if _assistant_instance is not None:
+        return _assistant_instance
+
+    with _assistant_lock:
+        if _assistant_instance is None:
+            started_at = time.monotonic()
+            logging.info("Initializing portfolio RAG assistant (first use)...")
+            _assistant_instance = create_assistant()
+            elapsed = time.monotonic() - started_at
+            logging.info(
+                "Portfolio RAG assistant initialized in %.1f seconds.",
+                elapsed
+            )
+
+    return _assistant_instance
 
 
 @app.get("/")
@@ -285,9 +314,18 @@ def chat():
             })
 
     try:
-        answer = assistant.get_response(
+        started_at = time.monotonic()
+        logging.info("Chat request started.")
+
+        portfolio_assistant = get_assistant()
+        answer = portfolio_assistant.get_response(
             question,
             safe_history
+        )
+
+        logging.info(
+            "Chat request completed in %.1f seconds.",
+            time.monotonic() - started_at
         )
 
         return jsonify({"answer": answer})
@@ -396,7 +434,8 @@ def create_email_draft():
     if len(company) > 150 or len(role) > 150 or len(details) > 2000:
         return jsonify({"error": "Input is too long."}), 400
 
-    context = assistant.retrieve_context(
+    portfolio_assistant = get_assistant()
+    context = portfolio_assistant.retrieve_context(
         "Shreyash Pathak resume education skills projects internship experience"
     )
 
@@ -426,7 +465,7 @@ BODY:
 """
 
     try:
-        result = assistant.llm.invoke(prompt)
+        result = portfolio_assistant.llm.invoke(prompt)
         generated = result.content.strip()
 
         if "SUBJECT:" not in generated or "BODY:" not in generated:

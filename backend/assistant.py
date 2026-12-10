@@ -9,7 +9,7 @@ class PortfolioAssistant:
         self.system_prompt = system_prompt
 
         self.retriever = self.vector_store.as_retriever(
-            search_kwargs={"k": 5}
+            search_kwargs={"k": 3}
         )
 
         self.prompt = ChatPromptTemplate.from_messages([
@@ -57,7 +57,7 @@ Answer accurately using the retrieved context.
     def get_chat_history(self, messages):
         history = []
 
-        for message in messages[-10:]:
+        for message in messages[-6:]:
             if message.get("role") == "user":
                 history.append(
                     HumanMessage(content=message["content"])

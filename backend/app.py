@@ -1,4 +1,3 @@
-
 import os
 import re
 import gc
@@ -17,19 +16,14 @@ os.environ["TOKENIZERS_PARALLELISM"] = "false"
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 os.environ["LANGCHAIN_TRACING_V2"] = "false"
 os.environ["LANGSMITH_TRACING"] = "false"
+os.environ["ANONYMIZED_TELEMETRY"] = "False"   # ChromaDB telemetry off
+os.environ.setdefault("MALLOC_ARENA_MAX", "2")  # less memory fragmentation
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 
-from langchain_community.document_loaders import PyPDFLoader, TextLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_chroma import Chroma
-from langchain_groq import ChatGroq
-
-from assistant import PortfolioAssistant
 from prompts import SYSTEM_PROMPT, WELCOME_MESSAGE
 from email_service import send_email, send_contact_email
 
@@ -44,9 +38,23 @@ DATA_DIR = BASE_DIR / "data"
 RESUME_PATH = DATA_DIR / "Shreyash_Pathak_Resume.pdf"
 PROFILE_PATH = DATA_DIR / "profile.txt"
 
+MODEL_CACHE_DIR = BASE_DIR / "models"
+
 load_dotenv(BASE_DIR / ".env")
 
 logging.basicConfig(level=logging.INFO)
+
+
+def rss_mb():
+    """Current memory used by this process in MB (Linux only; None elsewhere)."""
+    try:
+        with open("/proc/self/status", encoding="utf-8") as status_file:
+            for line in status_file:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) / 1024
+    except OSError:
+        pass
+    return None
 
 app = Flask(__name__)
 
@@ -131,6 +139,17 @@ def owner_required(function):
 
 def create_assistant():
 
+    # Heavy libraries are imported only when the chatbot is first used, so the
+    # server boots light and /api/contact + /api/health never pay this cost.
+    from langchain_community.document_loaders import PyPDFLoader, TextLoader
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+    from langchain_chroma import Chroma
+    from langchain_groq import ChatGroq
+
+    from assistant import PortfolioAssistant, LightEmbeddings
+
+    logging.info("Memory before RAG imports finished: %s MB", rss_mb())
+
     if not RESUME_PATH.exists():
         raise FileNotFoundError(
             f"Resume PDF not found: {RESUME_PATH}"
@@ -166,18 +185,16 @@ def create_assistant():
 
     chunks = splitter.split_documents(documents)
 
-    embeddings = HuggingFaceEmbeddings(
+    # Same model as before (all-MiniLM-L6-v2), but run with ONNX Runtime
+    # instead of PyTorch. This is the main memory saving.
+    embeddings = LightEmbeddings(
         model_name=os.getenv(
             "EMBEDDING_MODEL",
             "sentence-transformers/all-MiniLM-L6-v2"
         ),
-        model_kwargs={
-            "device": os.getenv("EMBEDDING_DEVICE", "cpu")
-        },
-        encode_kwargs={
-            "batch_size": 1,
-            "normalize_embeddings": True
-        }
+        cache_dir=str(MODEL_CACHE_DIR),
+        threads=1,
+        batch_size=8
     )
 
     database_path = BASE_DIR / "chroma_db" / fingerprint
@@ -190,6 +207,8 @@ def create_assistant():
 
     if vector_store._collection.count() == 0:
         vector_store.add_documents(chunks)
+
+    logging.info("Memory after embeddings + vector store: %s MB", rss_mb())
 
     # Release temporary document-processing objects
     del resume_docs
@@ -241,8 +260,10 @@ def get_assistant():
             _assistant_instance = create_assistant()
             elapsed = time.monotonic() - started_at
             logging.info(
-                "Portfolio RAG assistant initialized in %.1f seconds.",
-                elapsed
+                "Portfolio RAG assistant initialized in %.1f seconds "
+                "(memory now: %s MB).",
+                elapsed,
+                rss_mb()
             )
 
     return _assistant_instance

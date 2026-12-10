@@ -279,12 +279,205 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
     chatWindow.setAttribute("aria-hidden", "true");
   });
 
+
+  // SAFE MARKDOWN RENDERING FOR BOT REPLIES
+  // Builds elements with textContent/text nodes; it never injects raw HTML.
+  function appendInlineMarkdown(parent, text) {
+    const tokenPattern = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = tokenPattern.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      }
+
+      const token = match[0];
+      let element;
+
+      if (token.startsWith("**")) {
+        element = document.createElement("strong");
+        element.textContent = token.slice(2, -2);
+      } else if (token.startsWith("`")) {
+        element = document.createElement("code");
+        element.textContent = token.slice(1, -1);
+      } else if (token.startsWith("*")) {
+        element = document.createElement("em");
+        element.textContent = token.slice(1, -1);
+      } else {
+        const linkMatch = token.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+        element = document.createElement("a");
+        element.textContent = linkMatch[1];
+        element.href = linkMatch[2];
+        element.target = "_blank";
+        element.rel = "noopener noreferrer";
+      }
+
+      parent.appendChild(element);
+      lastIndex = tokenPattern.lastIndex;
+    }
+
+    if (lastIndex < text.length) {
+      parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+  }
+
+  function renderMarkdown(container, markdown) {
+    container.replaceChildren();
+
+    const lines = String(markdown || "").replace(/\r\n/g, "\n").split("\n");
+    let paragraph = [];
+    let list = null;
+
+    const flushParagraph = () => {
+      if (!paragraph.length) return;
+      const p = document.createElement("p");
+      paragraph.forEach((line, index) => {
+        if (index) p.appendChild(document.createElement("br"));
+        appendInlineMarkdown(p, line);
+      });
+      container.appendChild(p);
+      paragraph = [];
+    };
+
+    const closeList = () => {
+      if (list) {
+        container.appendChild(list);
+        list = null;
+      }
+    };
+
+    lines.forEach(line => {
+      const trimmed = line.trim();
+
+      if (!trimmed) {
+        flushParagraph();
+        closeList();
+        return;
+      }
+
+      const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
+      if (heading) {
+        flushParagraph();
+        closeList();
+        const h = document.createElement(`h${heading[1].length + 2}`);
+        appendInlineMarkdown(h, heading[2]);
+        container.appendChild(h);
+        return;
+      }
+
+      const bullet = trimmed.match(/^[-*]\s+(.+)$/);
+      if (bullet) {
+        flushParagraph();
+        if (!list) list = document.createElement("ul");
+        const item = document.createElement("li");
+        appendInlineMarkdown(item, bullet[1]);
+        list.appendChild(item);
+        return;
+      }
+
+      closeList();
+      paragraph.push(line);
+    });
+
+    flushParagraph();
+    closeList();
+  }
+
+  function isContactRequest(question) {
+    return /\b(contact|reach|message|email|connect)\b/i.test(question) &&
+      /\b(shreyash|him|himself|owner|you|your|send|message|contact)\b/i.test(question);
+  }
+
+  function showChatContactForm() {
+    const card = document.createElement("div");
+    card.className = "message bot chat-contact-card";
+
+    const title = document.createElement("strong");
+    title.className = "chat-contact-title";
+    title.textContent = "Send Shreyash a message";
+
+    const description = document.createElement("p");
+    description.textContent = "Fill in the details below. Your message will be sent directly to Shreyash.";
+
+    const contactForm = document.createElement("form");
+    contactForm.className = "chat-contact-form";
+
+    const fields = [
+      { name: "name", placeholder: "Your name", type: "text", required: true, max: 100 },
+      { name: "email", placeholder: "Your email", type: "email", required: true, max: 150 },
+      { name: "subject", placeholder: "Subject", type: "text", required: false, max: 180 }
+    ];
+
+    fields.forEach(field => {
+      const inputField = document.createElement("input");
+      inputField.name = field.name;
+      inputField.type = field.type;
+      inputField.placeholder = field.placeholder;
+      inputField.required = field.required;
+      inputField.maxLength = field.max;
+      contactForm.appendChild(inputField);
+    });
+
+    const messageField = document.createElement("textarea");
+    messageField.name = "message";
+    messageField.placeholder = "Your message";
+    messageField.required = true;
+    messageField.maxLength = 5000;
+    messageField.rows = 3;
+    contactForm.appendChild(messageField);
+
+    const submit = document.createElement("button");
+    submit.type = "submit";
+    submit.textContent = "Send Message";
+    contactForm.appendChild(submit);
+
+    const status = document.createElement("p");
+    status.className = "chat-contact-status";
+    status.setAttribute("aria-live", "polite");
+
+    contactForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const payload = Object.fromEntries(new FormData(contactForm).entries());
+      submit.disabled = true;
+      status.textContent = "Sending message...";
+
+      try {
+        const response = await fetch(`${API_BASE}/api/contact`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "Message could not be sent.");
+        }
+
+        status.textContent = "Your message has been sent successfully!";
+        contactForm.reset();
+      } catch (error) {
+        status.textContent = error.message || "Message could not be sent. Please try again.";
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    card.append(title, description, contactForm, status);
+    messages.appendChild(card);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
   function addMessage(text, who) {
 
     const node = document.createElement("div");
 
     node.className = `message ${who}`;
-    node.textContent = text;
+    if (who === "bot") {
+      renderMarkdown(node, text);
+    } else {
+      node.textContent = text;
+    }
 
     messages.appendChild(node);
     messages.scrollTop = messages.scrollHeight;
@@ -304,6 +497,16 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
       role: "user",
       content: question
     });
+
+    if (isContactRequest(question)) {
+      addMessage("Of course. You can send Shreyash a message using this form:", "bot");
+      showChatContactForm();
+      history.push({
+        role: "assistant",
+        content: "I opened the contact form so the visitor can message Shreyash."
+      });
+      return;
+    }
 
     const pending = addMessage("Thinking...", "bot");
 
@@ -336,13 +539,14 @@ const API_BASE = "https://shreyash-portfolio-105q.onrender.com";
 
       const data = await response.json();
 
-      pending.textContent =
-        data.answer ||
+      const answer = data.answer ||
         "I couldn't find an answer in the available profile.";
+
+      renderMarkdown(pending, answer);
 
       history.push({
         role: "assistant",
-        content: pending.textContent
+        content: answer
       });
 
     } catch (error) {
